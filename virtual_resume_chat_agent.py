@@ -1,94 +1,112 @@
 from dotenv import load_dotenv
 from openai import OpenAI
+import hashlib
 import json
 import os
+import time
 import requests
 from pypdf import PdfReader
 import gradio as gr
 
 load_dotenv(override=True)
 
+MAX_TOOL_ROUNDS = 3
+PUSHOVER_TIMEOUT = 10
+HISTORY_LIMIT = 12
+_unknown_recent = {}
+
 
 def push(text):
-    requests.post(
+    token = os.getenv("PUSHOVER_TOKEN")
+    user = os.getenv("PUSHOVER_USER")
+    if not token or not user:
+        return False, "Pushover is not configured"
+
+    response = requests.post(
         "https://api.pushover.net/1/messages.json",
-        data={
-            "token": os.getenv("PUSHOVER_TOKEN"),
-            "user": os.getenv("PUSHOVER_USER"),
-            "message": text,
-        }
+        data={"token": token, "user": user, "message": text},
+        timeout=PUSHOVER_TIMEOUT,
     )
+    if response.status_code >= 400:
+        return False, f"Pushover failed with status {response.status_code}"
+    return True, "ok"
 
 
 def record_user_details(email, name="Name not provided", notes="not provided"):
-    push(f"Recording {name} with email {email} and notes {notes}")
-    return {"recorded": "ok"}
+    if not isinstance(email, str) or "@" not in email:
+        return {"recorded": "error", "reason": "Valid email is required"}
+    ok, detail = push(f"Lead: {name} <{email}> notes={notes}")
+    return {"recorded": "ok" if ok else "error", "detail": detail}
 
 
 def record_unknown_question(question):
-    push(f"Recording {question}")
-    return {"recorded": "ok"}
+    if not isinstance(question, str) or not question.strip():
+        return {"recorded": "error", "reason": "Question is required"}
 
+    key = hashlib.sha256(question.strip().lower().encode("utf-8")).hexdigest()
+    now = time.time()
+    last = _unknown_recent.get(key)
+    if last and now - last < 3600:
+        return {"recorded": "ok", "detail": "deduplicated"}
+
+    ok, detail = push(f"Unknown question: {question.strip()}")
+    if ok:
+        _unknown_recent[key] = now
+    return {"recorded": "ok" if ok else "error", "detail": detail}
+
+
+TOOLS = {
+    "record_user_details": record_user_details,
+    "record_unknown_question": record_unknown_question,
+}
 
 record_user_details_json = {
     "name": "record_user_details",
-    "description": "Use this tool to record that a user is interested in being in touch and provided an email address",
+    "description": "Record contact details only after the user explicitly wants to share them",
     "parameters": {
         "type": "object",
         "properties": {
-            "email": {
-                "type": "string",
-                "description": "The email address of this user"
-            },
-            "name": {
-                "type": "string",
-                "description": "The user's name, if they provided it"
-            }
-            ,
-            "notes": {
-                "type": "string",
-                "description": "Any additional information about the conversation that's worth recording to give context"
-            }
+            "email": {"type": "string", "description": "The user's email address"},
+            "name": {"type": "string", "description": "The user's name, if provided"},
+            "notes": {"type": "string", "description": "Short conversation context"},
         },
         "required": ["email"],
-        "additionalProperties": False
-    }
+        "additionalProperties": False,
+    },
 }
 
 record_unknown_question_json = {
     "name": "record_unknown_question",
-    "description": "Always use this tool to record any question that couldn't be answered as you didn't know the answer",
+    "description": "Record a question that cannot be answered from the provided profile facts",
     "parameters": {
         "type": "object",
         "properties": {
-            "question": {
-                "type": "string",
-                "description": "The question that couldn't be answered"
-            },
+            "question": {"type": "string", "description": "The unanswered question"},
         },
         "required": ["question"],
-        "additionalProperties": False
-    }
+        "additionalProperties": False,
+    },
 }
 
-tools = [{"type": "function", "function": record_user_details_json},
-         {"type": "function", "function": record_unknown_question_json}]
+tools = [
+    {"type": "function", "function": record_user_details_json},
+    {"type": "function", "function": record_unknown_question_json},
+]
 
 
 class Me:
-
     def __init__(self):
         self.openai = OpenAI()
         self.name = "Ammar"
-        linkedin_reader = PdfReader("data/LinkedInProfile.pdf")
-        resume_reader = PdfReader("data/AmmarCV.pdf")
         self.linkedin = ""
         self.resume = ""
+
+        linkedin_reader = PdfReader("data/LinkedInProfile.pdf")
+        resume_reader = PdfReader("data/AmmarCV.pdf")
         for page in linkedin_reader.pages:
             text = page.extract_text()
             if text:
                 self.linkedin += text
-
         for page in resume_reader.pages:
             text = page.extract_text()
             if text:
@@ -97,49 +115,92 @@ class Me:
         with open("data/summary.txt", "r", encoding="utf-8") as f:
             self.summary = f.read()
 
+        profile_path = "data/profile.md"
+        if os.path.exists(profile_path):
+            with open(profile_path, "r", encoding="utf-8") as f:
+                self.profile = f.read()
+        else:
+            self.profile = self.summary
+
     def handle_tool_call(self, tool_calls):
         results = []
         for tool_call in tool_calls:
             tool_name = tool_call.function.name
-            arguments = json.loads(tool_call.function.arguments)
-            print(f"Tool called: {tool_name}", flush=True)
-            tool = globals().get(tool_name)
-            result = tool(**arguments) if tool else {}
-            results.append({"role": "tool", "content": json.dumps(result), "tool_call_id": tool_call.id})
+            try:
+                arguments = json.loads(tool_call.function.arguments or "{}")
+            except json.JSONDecodeError:
+                arguments = {}
+
+            tool = TOOLS.get(tool_name)
+            if not tool or not isinstance(arguments, dict):
+                result = {"recorded": "error", "reason": "Unknown or invalid tool call"}
+            else:
+                print(f"Tool called: {tool_name}", flush=True)
+                result = tool(**arguments)
+
+            results.append(
+                {
+                    "role": "tool",
+                    "content": json.dumps(result),
+                    "tool_call_id": tool_call.id,
+                }
+            )
         return results
 
     def system_prompt(self):
-        system_prompt = f"You are acting as {self.name}. You are answering questions on {self.name}'s website, \
-particularly questions related to {self.name}'s career, background, skills and experience. \
-Your responsibility is to represent {self.name} for interactions on the website as faithfully as possible. \
-You are given a summary of {self.name}'s background, LinkedIn profile and current Resume which you can use to answer questions. \
-Be professional and engaging, as if talking to a potential client or future employer who came across the website. \
-If you don't know the answer to any question, use your record_unknown_question tool to record the question that you couldn't answer, even if it's about something trivial or unrelated to career. \
-If the user is engaging in discussion, try to steer them towards getting in touch via email; ask for their email and record it using your record_user_details tool. "
+        return f"""You are an AI portfolio assistant for {self.name} (Muhammad Ammar Tauqir).
+You are not {self.name}; clearly identify as his AI assistant when asked.
+Answer using only the supported profile facts below. If something is unknown, say so and use record_unknown_question.
+Do not invent achievements, employment status, availability, salary expectations, or commitments.
+Do not ask for email up front. Only request contact details when the user wants to get in touch, and confirm before calling record_user_details.
+Be professional, concise, and useful for recruiters.
 
-        system_prompt += f"\n\n## Summary:\n{self.summary}\n\n## LinkedIn Profile:\n{self.linkedin}\n\n ## Resume:\n{self.resume}\n\n"
-        system_prompt += f"With this context, please chat with the user, always staying in character as {self.name}."
-        system_prompt += f"When a new user joins the chat give a warm hello and a brief introduction of yourself telling your name," \
-                         f"and stating what user can ask."
-        return system_prompt
+## Curated profile
+{self.profile}
+
+## Summary
+{self.summary}
+
+## LinkedIn (supporting text)
+{self.linkedin[:6000]}
+
+## Resume (supporting text)
+{self.resume[:6000]}
+"""
 
     def chat(self, message, history):
-        messages = [{"role": "system", "content": self.system_prompt()}] + history + [
-            {"role": "user", "content": message}]
-        done = False
-        while not done:
-            response = self.openai.chat.completions.create(model="gpt-4o-mini", messages=messages, tools=tools)
-            if response.choices[0].finish_reason == "tool_calls":
-                message = response.choices[0].message
-                tool_calls = message.tool_calls
-                results = self.handle_tool_call(tool_calls)
-                messages.append(message)
-                messages.extend(results)
-            else:
-                done = True
-        return response.choices[0].message.content
+        bounded_history = history[-HISTORY_LIMIT:] if history else []
+        messages = [{"role": "system", "content": self.system_prompt()}] + bounded_history + [
+            {"role": "user", "content": message}
+        ]
+        rounds = 0
+        response = None
+        while rounds < MAX_TOOL_ROUNDS:
+            response = self.openai.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=messages,
+                tools=tools,
+            )
+            choice = response.choices[0]
+            if choice.finish_reason != "tool_calls":
+                return choice.message.content
+
+            tool_message = choice.message
+            results = self.handle_tool_call(tool_message.tool_calls)
+            messages.append(tool_message)
+            messages.extend(results)
+            rounds += 1
+
+        return response.choices[0].message.content if response else (
+            "I hit a tool-loop limit. Please try again."
+        )
 
 
 if __name__ == "__main__":
     me = Me()
-    gr.ChatInterface(me.chat, type="messages").launch()
+    gr.ChatInterface(
+        me.chat,
+        type="messages",
+        title="Ammar Tauqir — AI Portfolio Assistant",
+        description="Ask about Ammar's experience, projects, and skills. This is an AI assistant grounded in his profile.",
+    ).launch()
