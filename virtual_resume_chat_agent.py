@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 PACK = json.loads((Path(__file__).parent / "data/public_portfolio.json").read_text())
 FACTS = PACK["facts"]
@@ -195,15 +195,20 @@ async def chat(request: Request):
     return StreamingResponse(stream(), media_type="application/x-ndjson", headers=HEADERS)
 
 
+@app.get("/", response_class=HTMLResponse)
+async def landing():
+    return """<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ammar's resume assistant</title>
+<style>body{font-family:system-ui,sans-serif;max-width:38rem;margin:5rem auto;padding:1.5rem;background:#111;color:#fafafa}
+a{color:inherit;text-underline-offset:4px}</style>
+<h1>Ammar's resume assistant</h1>
+<p>Chat with the assistant on <a href="https://ammarta.com">ammarta.com</a>.</p></html>"""
+
+
 def main():
-    import gradio as gr
     import uvicorn
-    # The standalone Space points to the integrated, rate-limited chat.
-    # No public direct Gradio generation callback that bypasses authentication.
-    with gr.Blocks() as demo:
-        gr.Markdown("# Ammar's resume assistant\nChat with the assistant on [ammarta.com](https://ammarta.com).")
-    mounted = gr.mount_gradio_app(app, demo, path="/", allowed_paths=[])
-    uvicorn.run(mounted, host="0.0.0.0", port=7860, access_log=False)
+    uvicorn.run(app, host="0.0.0.0", port=7860, access_log=False)
 
 
 if __name__ == "__main__":
