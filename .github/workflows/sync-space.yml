@@ -8,11 +8,11 @@ permissions:
   contents: read
 concurrency:
   group: public-space-sync
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   sync:
     # First approved release only; future releases require manual dispatch.
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || github.event.before == 'a28e27705a6d382a3a6151bff1fa160d6f324002')
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || github.event.before == '898276c2c84e4b519deddc6a2ad1708943b8cc9a')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -24,7 +24,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt 'huggingface_hub>=0.30,<2'
       - run: python -m unittest discover -s tests -v
-      - name: Check installed Gradio mount
+      - name: Check installed FastAPI startup
         run: |
           python - <<'PY'
           from unittest.mock import patch
@@ -32,6 +32,7 @@ jobs:
           with patch("uvicorn.run") as launch:
               agent.main()
               launch.assert_called_once()
+              assert launch.call_args.args[0] is agent.app
           PY
       - name: Upload reviewed public runtime only
         env:
@@ -43,7 +44,7 @@ jobs:
           api = HfApi(token=os.environ["HF_TOKEN"])
           api.upload_folder(
               repo_id="AmmarTauqir/virtual_resume", repo_type="space", folder_path=".",
-              allow_patterns=["README.md", "requirements.txt", "virtual_resume_chat_agent.py", "data/public_portfolio.json"],
+              allow_patterns=["README.md", "Dockerfile", "requirements.txt", "virtual_resume_chat_agent.py", "data/public_portfolio.json"],
               delete_patterns=["data/AmmarCV.pdf", "data/LinkedInProfile.pdf", "summary.txt", "profile.md", "data/summary.txt", "data/profile.md"],
               commit_message="Deploy reviewed public-only portfolio streaming service",
           )

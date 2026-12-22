@@ -1,16 +1,16 @@
 ---
 title: Ammar Resume Assistant
-sdk: gradio
-sdk_version: "6.32.0"
-app_file: virtual_resume_chat_agent.py
-python_version: "3.11"
+sdk: docker
+app_port: 7860
 ---
 
 # Public resume assistant (Phase 5)
 
 The original Hugging Face Space and GPT-4o-mini model remain the host and model.
+Docker runs a single FastAPI server on port 7860; the native Gradio SDK reserved
+the same port during startup, so a custom Docker runtime avoids the conflict.
 The new FastAPI endpoint streams real OpenAI responses to the portfolio's Vercel
-proxy. The standalone Gradio page links to the website: no unauthenticated
+proxy. The standalone landing page links to the website: no unauthenticated
 generation callback. No Pushover, lead collection, PDF loading, external tools or
 application-side conversation persistence.
 
