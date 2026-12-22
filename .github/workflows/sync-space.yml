@@ -1,0 +1,83 @@
+name: Sync public Space
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/sync-space.yml']
+permissions:
+  contents: read
+concurrency:
+  group: public-space-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    # First approved release only; future releases require manual dispatch.
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || github.event.before == 'a28e27705a6d382a3a6151bff1fa160d6f324002')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt 'huggingface_hub>=0.30,<2'
+      - run: python -m unittest discover -s tests -v
+      - name: Check installed Gradio mount
+        run: |
+          python - <<'PY'
+          from unittest.mock import patch
+          import virtual_resume_chat_agent as agent
+          with patch("uvicorn.run") as launch:
+              agent.main()
+              launch.assert_called_once()
+          PY
+      - name: Upload reviewed public runtime only
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          api.upload_folder(
+              repo_id="AmmarTauqir/virtual_resume", repo_type="space", folder_path=".",
+              allow_patterns=["README.md", "requirements.txt", "virtual_resume_chat_agent.py", "data/public_portfolio.json"],
+              delete_patterns=["data/AmmarCV.pdf", "data/LinkedInProfile.pdf", "summary.txt", "profile.md", "data/summary.txt", "data/profile.md"],
+              commit_message="Deploy reviewed public-only portfolio streaming service",
+          )
+          PY
+      - name: Verify the new route rejects unauthenticated callers
+        run: |
+          python - <<'PY'
+          import time
+          import httpx
+          url = "https://ammartauqir-virtual-resume.hf.space/api/resume-chat/health"
+          deadline = time.monotonic() + 540
+          with httpx.Client(timeout=15, follow_redirects=False) as client:
+              while time.monotonic() < deadline:
+                  try:
+                      r = client.get(url)
+                      if r.status_code == 401 and r.json() == {"error": "unauthorized"}:
+                          print("New public-only endpoint rejects unauthenticated access.")
+                          break
+                  except (httpx.HTTPError, ValueError):
+                      pass
+                  time.sleep(10)
+              else:
+                  raise SystemExit("New authenticated health route did not become available.")
+          PY
+      - name: Activate the first approved Space release
+        if: github.event_name == 'push'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          HfApi(token=os.environ["HF_TOKEN"]).add_space_variable(
+              repo_id="AmmarTauqir/virtual_resume", key="RESUME_AI_ENABLED", value="true"
+          )
+          print("Requested Space activation. Website proxy remains disabled until verified.")
+          PY
