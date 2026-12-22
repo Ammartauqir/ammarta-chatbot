@@ -27,7 +27,8 @@ may apply despite requesting `store: false`.
    `RESUME_PROXY_TOKEN` (a randomly generated secret of at least 32 characters).
    Leave `RESUME_AI_ENABLED` unset initially. Remove obsolete Pushover secrets.
 3. Create a fine-grained HF write token scoped to this Space, add it as GitHub
-   Actions secret `HF_TOKEN`, then manually run **Sync public Space** from master.
+   Actions secret `HF_TOKEN`, then run **Sync public Space** from master. The first owner-approved merge
+   also triggers the one-time release automatically after tests; later syncs are manual.
    Alternatively upload the files in the workflow allowlist manually and remove
    obsolete PDF/profile/summary files from the active Space tree. Old Git history
    is not rewritten; review historical data exposure separately.
