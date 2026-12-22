@@ -1,0 +1,32 @@
+name: Sync public Space
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'huggingface_hub>=0.30,<2' 'fastapi>=0.115,<1' 'httpx>=0.28,<1'
+      - run: python -m unittest discover -s tests -v
+      - name: Upload reviewed public runtime only
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          HfApi(token=os.environ["HF_TOKEN"]).upload_folder(
+              repo_id="AmmarTauqir/virtual_resume", repo_type="space", folder_path=".",
+              allow_patterns=["README.md", "requirements.txt", "virtual_resume_chat_agent.py", "data/public_portfolio.json"],
+              delete_patterns=["data/AmmarCV.pdf", "data/LinkedInProfile.pdf", "summary.txt", "profile.md", "data/summary.txt", "data/profile.md"],
+              commit_message="Deploy reviewed public-only portfolio streaming service",
+          )
+          PY
