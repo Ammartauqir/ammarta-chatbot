@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-22",
-  "portfolioCommit": "320e31bd6e78ce010507e2e21c85a10b05de97f5",
+  "schemaVersion": 2,
+  "version": "2026-12-22-phase6",
+  "portfolioCommit": "6b9b6aa4634bb6ed607c95a207cc2677554a6983",
   "facts": {
     "about": {
       "name": "Muhammad Ammar Tauqir",
@@ -25,37 +26,37 @@
     },
     "experience": [
       {
-        "date": "Late 2024 — present",
+        "date": "Nov 2024 – present",
         "role": "Software Engineer",
         "place": "e.solutions GmbH",
-        "detail": "Embedded software, developer tooling and release engineering."
+        "detail": "Embedded infotainment software, C++ code generation and software build and release workflows."
       },
       {
-        "date": "2022 — 2024",
+        "date": "Nov 2022 – Nov 2024",
         "role": "Software Test Engineer",
         "place": "e.solutions GmbH",
         "detail": "Co-developed system-test tooling, redesigned test automation and integrated recurring validation into CI/CD."
       },
       {
-        "date": "2021 — 2022",
+        "date": "Nov 2021 – Nov 2022",
         "role": "Engineering Consultant",
         "place": "ALTEN GmbH · assigned to e.solutions",
-        "detail": "Developed and tested software for an automotive infotainment gateway."
+        "detail": "Developed and tested embedded software for an automotive infotainment gateway. Employed by ALTEN GmbH and assigned to e.solutions."
       },
       {
-        "date": "2020 — 2021",
+        "date": "Nov 2020 – Aug 2021",
         "role": "Internship & Master’s Thesis",
         "place": "Continental · ADAS",
         "detail": "LiDAR point-cloud semantic segmentation using machine-learning methods."
       },
       {
-        "date": "2019 — 2020",
+        "date": "Started Mar 2019 · past role",
         "role": "Research Assistant",
         "place": "TU Dortmund · FLW InnovationLab",
         "detail": "Camera-based localization for logistics halls."
       },
       {
-        "date": "2017 — 2018",
+        "date": "Aug 2017 – Oct 2018",
         "role": "Embedded Systems Engineer",
         "place": "AVIACELL Technologies",
         "detail": "Implemented camera-based vehicle speed estimation and lane departure warning algorithms in C/C++, with embedded controller work and CAN simulation."
@@ -63,61 +64,87 @@
     ],
     "education": [
       {
-        "date": "2018–2021",
+        "date": "Oct 2018 – Aug 2021",
         "degree": "M.Sc. Automation & Robotics",
         "institution": "TU Dortmund, Germany"
       },
       {
-        "date": "2012–2016",
+        "date": "2012–2016 academic session",
         "degree": "B.Sc. Electrical Engineering",
         "institution": "University of the Punjab, Pakistan"
       }
     ],
-    "skills": [
-      {
-        "area": "Software & systems",
-        "tools": [
-          "C",
-          "C++",
-          "Python",
-          "Linux",
-          "Bash",
-          "Git"
-        ]
-      },
-      {
-        "area": "Automation & delivery",
-        "tools": [
-          "Jenkins",
-          "Groovy",
-          "Docker",
-          "CI/CD",
-          "System & integration testing"
-        ]
-      },
-      {
-        "area": "Robotics & perception",
-        "tools": [
-          "OpenCV",
-          "PyTorch",
-          "LiDAR",
-          "ROS",
-          "CAN",
-          "Sensor fusion"
-        ]
-      },
-      {
-        "area": "Web & applied AI",
-        "tools": [
-          "TypeScript",
-          "Next.js",
-          "React",
-          "Supabase",
-          "Gradio",
-          "OpenAI API"
-        ]
-      }
-    ],
+    "skills": {
+      "professionalTools": [
+        "Python",
+        "C++",
+        "Bash",
+        "Groovy",
+        "Jenkins",
+        "Docker",
+        "Linux"
+      ],
+      "background": [
+        {
+          "area": "Software & systems",
+          "tools": [
+            "C",
+            "C++",
+            "Python",
+            "Linux",
+            "Bash",
+            "Git"
+          ]
+        },
+        {
+          "area": "Automation & delivery",
+          "tools": [
+            "Jenkins",
+            "Groovy",
+            "Docker",
+            "CI/CD",
+            "System & integration testing"
+          ]
+        },
+        {
+          "area": "Robotics & perception",
+          "tools": [
+            "OpenCV",
+            "PyTorch",
+            "LiDAR",
+            "ROS",
+            "CAN",
+            "Sensor fusion"
+          ]
+        },
+        {
+          "area": "Web & applied AI",
+          "tools": [
+            "TypeScript",
+            "Next.js",
+            "React",
+            "Supabase",
+            "Gradio",
+            "FastAPI",
+            "OpenAI API"
+          ]
+        },
+        {
+          "area": "Earlier CV-listed tools & hardware",
+          "tools": [
+            "TensorFlow",
+            "scikit-learn",
+            "MATLAB/Simulink",
+            "SQL",
+            "Raspberry Pi",
+            "Jetson TX2",
+            "I²C",
+            "SPI"
+          ]
+        }
+      ],
+      "note": "The professional tools are CV-listed professional experience. The earlier CV-listed tools are historical exposure; no mastery ratings, per-tool years, or project-specific use are claimed."
+    },
     "languages": [
       "English · business fluent",
       "German · certified B1",
@@ -137,13 +164,76 @@
         "text": "AI systems that help people work and learn, with attention to grounding, evaluation, and clear limitations."
       }
     ],
-    "contact": "Refer to the public contact page, not private contact details.",
+    "publications": [
+      "A. Tauqir, B. Wang (2021). LiDAR Semantic Segmentation Cross-Dataset Learning and Evaluation. Manuscript submitted to ICRA 2022; publication status not confirmed.",
+      "Huang, Y., Wu, Ammar T., et al. (2020). Perception vs. Reality. IPSN 2020.",
+      "Shakeel-ur-Rehman, Tauqir, M. A., et al. (2017). Performance Analysis in Satellite-Earth Systems. IJCSNS.",
+      "Ullah, A., Tauqir, M. A., et al. (2016). Motion Planning Techniques. ICOSST 2016.",
+      "Khan, M. K., Tauqir, A., et al. Surveillance Quadcopter Design. Journal of Quality and Technology Management. Publication year not confirmed."
+    ],
+    "additional-projects": [
+      {
+        "title": "Satellite signal modelling",
+        "date": "2017 project",
+        "context": "Internship project",
+        "detail": "Modelled satellite signal attenuation under atmospheric and weather conditions to evaluate ground-station reception. Exact internship dates are not confirmed."
+      },
+      {
+        "title": "Indoor stereo-camera localization",
+        "date": "2020",
+        "context": "TU Dortmund · academic collaboration",
+        "detail": "Built the stereo-camera subsystem for indoor person localization and sent position estimates for comparison with independent Bluetooth measurements."
+      },
+      {
+        "title": "Visual SLAM",
+        "date": "2019",
+        "context": "TU Dortmund · academic project",
+        "detail": "Combined image keypoints, odometry and loop closure to map indoor spaces."
+      },
+      {
+        "title": "Mobile robot path planning",
+        "date": "2016",
+        "context": "Bachelor’s thesis",
+        "detail": "Used a genetic algorithm to optimize potential fields and step size for obstacle avoidance."
+      },
+      {
+        "title": "Autonomous quadcopter",
+        "date": "2017 project",
+        "context": "University of the Punjab · team project",
+        "detail": "Designed the controller and integrated subsystems as part of a team building an autonomous quadcopter."
+      },
+      {
+        "title": "Bluetooth vehicle controller",
+        "date": "2016",
+        "context": "Embedded systems project",
+        "detail": "Worked on hardware and embedded software for a mobile app that controlled vehicle locks and ignition over Bluetooth."
+      },
+      {
+        "title": "Vehicle speed estimation and lane departure warning",
+        "date": "2018",
+        "context": "AVIACELL · professional project",
+        "detail": "Estimated speed from distance changes across camera frames; detected lane markings and fitted curves to estimate lane boundaries and signal departures."
+      },
+      {
+        "title": "Image dehazing",
+        "date": "2017",
+        "context": "University of the Punjab · academic project",
+        "detail": "Applied the dark channel prior to improve visibility in foggy images."
+      },
+      {
+        "title": "Microcontroller and robotics coursework",
+        "date": "2015–2016",
+        "context": "University of the Punjab · coursework",
+        "detail": "Worked on a scaled parking model with UART-connected microcontrollers and a line-following robot using colour sensors and sonar obstacle avoidance."
+      }
+    ],
+    "contact": "Refer to the published contact page; do not infer availability, commitments or private contact details.",
     "project-developer-tools": {
       "name": "Developer tools",
       "title": "Developer tools & code generation",
       "summary": "Helping transform structured specifications into C++ state-machine code and automating software delivery.",
       "contribution": "I contributed to a generator that produces C++ state-machine code from JSON specifications and created Jenkins build and release pipelines.",
-      "evidence": "This is a qualitative, public-facing summary of professional work. Employer code, specifications and internal results are not published, and no numerical productivity improvement is claimed.",
+      "evidence": "This is a qualitative, public-facing summary of professional work. Employer code, specifications and internal results are not published, and no numerical productivity improvement is claimed. JSON is the input and C++ the output; the implementation language of the generator is not documented.",
       "type": "Automotive software · e.solutions",
       "year": "Professional work",
       "tags": [
@@ -223,13 +313,13 @@
       "contribution": "Development of the camera synchronization and multi-view localization software during my research-assistant role.",
       "evidence": "The role and project are described in my existing profile. Quantitative localization results, datasets, and a public implementation are not linked here.",
       "type": "Research assistant · TU Dortmund",
-      "year": "2019–2020",
+      "year": "From 2019 · past project",
       "tags": [
         "Localization",
         "Multi-view geometry",
         "Robotics"
       ],
-      "approach": "As a research assistant at TU Dortmund’s FLW InnovationLab, I developed Python software that synchronized images from multiple cameras and triangulated keypoints to estimate 3D object positions in logistics halls."
+      "approach": "As a research assistant at TU Dortmund’s FLW InnovationLab, I developed Python software that synchronized images from at least three cameras per object and triangulated keypoints to estimate 3D object positions in logistics halls."
     },
     "project-study-assistant": {
       "name": "myStudyDreams",
@@ -251,9 +341,9 @@
       "name": "Portfolio assistant",
       "title": "An interactive résumé assistant",
       "summary": "A question-answering interface for exploring professional experience and projects.",
-      "contribution": "I built the independent Python and Gradio chatbot and integrated the OpenAI API.",
-      "evidence": "The external chatbot and the local portfolio guide are separate implementations. The external chatbot is not linked here pending a review of its résumé knowledge base. No accuracy benchmark is claimed.",
-      "type": "Python · Gradio · OpenAI API",
+      "contribution": "I built the original independent Python and Gradio chatbot and integrated the OpenAI API. The current integration uses an authenticated FastAPI endpoint in a Docker Space.",
+      "evidence": "The external AI mode and local guide are both available on this website. The AI service uses only the approved public portfolio snapshot and has no notification or contact-collection tools. No accuracy benchmark is claimed.",
+      "type": "Python · FastAPI · OpenAI API",
       "year": "Independent project",
       "tags": [
         "Python",
@@ -261,7 +351,7 @@
         "OpenAI API",
         "Grounding"
       ],
-      "approach": "Provide a conversational interface using résumé material as context, with explicit handling of questions the available material does not answer. This portfolio also includes a separate browser-local guide."
+      "approach": "The original Gradio prototype answered questions using résumé material. The current website offers opt-in streamed OpenAI answers from a public-only knowledge snapshot through a Vercel proxy and a Python FastAPI service on Hugging Face, with a browser-local guide as fallback."
     },
     "project-esp32-dashboard": {
       "name": "ESP32 dashboard",
