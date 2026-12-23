@@ -15,7 +15,7 @@ PAYLOAD = {"question": "Welche Erfahrung hat Ammar?", "projectId": None,
 class PublicAgentTests(unittest.TestCase):
     def setUp(self):
         self.env = patch.dict(os.environ, {"RESUME_AI_ENABLED": "true",
-                              "RESUME_PROXY_TOKEN": SECRET, "OPENAI_API_KEY": "mock-only"})
+                              "RESUME_PROXY_TOKEN": SECRET, "OPENAI_API_KEY": "mock-only", "RESUME_MODEL": "gpt-6-luna"})
         self.env.start()
         self.addCleanup(self.env.stop)
         self.old = agent.limits
@@ -56,7 +56,7 @@ class PublicAgentTests(unittest.TestCase):
             captured.append(json.loads(req.content))
             def sse(choice):
                 return "data: " + json.dumps({"choices": [choice]}) + "\n\n"
-            body = sse({"delta": {"content": "Erfahrung im Test [experience] [private]"}, "finish_reason": None})
+            body = sse({"delta": {"content": json.dumps({"answer": "Erfahrung im Test", "sources": ["experience"]})}, "finish_reason": None})
             body += sse({"delta": {}, "finish_reason": "stop"}) + "data: [DONE]\n\n"
             return httpx.Response(200, text=body)
         original = httpx.AsyncClient
@@ -70,7 +70,10 @@ class PublicAgentTests(unittest.TestCase):
         data = captured[0]
         self.assertFalse(data["store"])
         self.assertNotIn("tools", data)
-        self.assertEqual(data["model"], "gpt-4o-mini")
+        self.assertEqual(data["model"], "gpt-6-luna")
+        self.assertEqual(data["reasoning_effort"], "none")
+        self.assertNotIn("temperature", data)
+        self.assertTrue(data["response_format"]["json_schema"]["strict"])
         self.assertEqual(data["messages"][-1], {"role": "user", "content": PAYLOAD["question"]})
         self.assertIn("Use ONLY the public facts", data["messages"][0]["content"])
         self.assertNotIn("@gmail", data["messages"][0]["content"])

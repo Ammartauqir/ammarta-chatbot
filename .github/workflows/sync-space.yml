@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   sync:
-    # One approved Phase 6 merge; later releases require manual dispatch.
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || github.event.before == '33ce1974da63d9c8914d1f889fd7748400478995')
+    # One owner-approved Phase 6 quality merge; later releases require manual dispatch.
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || github.event.before == '9359948e1a737b67530ecdd3f275d3554d3869e9')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -57,6 +57,7 @@ jobs:
           import httpx
           from pathlib import Path
           version = json.loads(Path("data/public_portfolio.json").read_text())["version"]
+          from virtual_resume_chat_agent import RUNTIME_VERSION
           url = "https://ammartauqir-virtual-resume.hf.space/api/resume-chat/health"
           deadline = time.monotonic() + 540
           with httpx.Client(timeout=15, follow_redirects=False) as client:
@@ -64,8 +65,9 @@ jobs:
                   try:
                       r = client.get(url)
                       if (r.status_code == 401 and r.json() == {"error": "unauthorized"}
-                              and r.headers.get("x-resume-knowledge-version") == version):
-                          print("New snapshot version is serving and rejects unauthenticated access.")
+                              and r.headers.get("x-resume-knowledge-version") == version
+                              and r.headers.get("x-resume-runtime-version") == RUNTIME_VERSION):
+                          print("New runtime and snapshot versions are serving and reject unauthenticated access.")
                           break
                   except (httpx.HTTPError, ValueError):
                       pass
