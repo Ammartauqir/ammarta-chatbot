@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   sync:
-    # One owner-approved Phase 6 quality merge; later releases require manual dispatch.
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || github.event.before == '9359948e1a737b67530ecdd3f275d3554d3869e9')
+    # One owner-approved hybrid snapshot sync. Later releases require manual dispatch.
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || (github.event.before == 'c895af7ea732d4a155499a49942f45d68be273ed' && startsWith(github.event.head_commit.message, 'Sync approved hybrid snapshot 2026-12-23-phase6-hybrid')))
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
