@@ -102,29 +102,91 @@ class KnowledgeTests(unittest.TestCase):
         old = agent.limits
         def provider(req):
             messages = json.loads(req.content)["messages"]
+            schema = json.loads(req.content)["response_format"]["json_schema"]["schema"]
             self.assertNotIn("project-smart-home", messages[0]["content"])
-            body = 'data: '+json.dumps({"choices":[{"delta":{"content":"An answer [education] [project-smart-home] [bogus]"},"finish_reason":"stop"}]})+'\n\ndata: [DONE]\n\n'
-            return httpx.Response(200, text=body)
+            self.assertNotIn("project-smart-home", schema["properties"]["sources"]["items"]["enum"])
+            self.assertEqual(schema["properties"]["sources"]["minItems"], 1)
+            body = json.dumps({"answer": "An answer", "sources": ["education"]})
+            chunks = ['data: '+json.dumps({"choices":[{"delta":{"content": char},"finish_reason":None}]})+'\n\n' for char in body]
+            return httpx.Response(200, text="".join(chunks)+'data: '+json.dumps({"choices":[{"delta":{},"finish_reason":"stop"}]})+'\n\ndata: [DONE]\n\n')
         try:
             agent.limits = agent.Limits()
-            with patch.dict(os.environ, {"RESUME_AI_ENABLED":"true","RESUME_PROXY_TOKEN":"x"*40,"OPENAI_API_KEY":"mock"}), \
+            with patch.dict(os.environ, {"RESUME_AI_ENABLED":"true","RESUME_PROXY_TOKEN":"x"*40,"OPENAI_API_KEY":"mock","RESUME_MODEL":"gpt-6-luna"}), \
                  patch.object(agent.httpx, "AsyncClient", side_effect=lambda **kw: original(transport=httpx.MockTransport(provider), **kw)):
                 res = TestClient(agent.app).post("/api/resume-chat",
                     headers={"Authorization":"Bearer "+"x"*40},
                     json={"question":"What did Ammar study?","projectId":None,"history":[],"clientId":"c"*64})
-            self.assertEqual(json.loads(res.text.splitlines()[-1]), {"type":"done","sources":["education"]})
+            events = [json.loads(line) for line in res.text.splitlines()]
+            self.assertEqual("".join(e["text"] for e in events if e["type"] == "delta"), "An answer")
+            self.assertEqual(events[-1], {"type":"done","sources":["education"]})
         finally:
             agent.limits = old
 
-    def test_citation_filter_handles_split_markers_and_deduplicates(self):
-        reader = agent.CitationStream({"education", "skills"})
-        chunks = ["He studied at TU Dortmund [edu", "ca", "tion]. [bogus]", " His skills [skills]", " [education]"]
-        result = "".join(reader.feed(chunk) for chunk in chunks) + reader.feed("", final=True)
-        self.assertIn("He studied at TU Dortmund", result)
-        self.assertIn("His skills", result)
-        self.assertNotIn("[education]", result)
-        self.assertNotIn("[bogus]", result)
-        self.assertEqual(reader.sources, ["education", "skills"])
+    def test_structured_stream_handles_all_character_boundaries(self):
+        text = 'Grüße, \"Robotik\"!\nA backslash: \\ and a supplementary character: 🤖'
+        raw = json.dumps({"answer":text,"sources":["education","skills","education"]}, ensure_ascii=True)
+        for chunk_size in [1,2,3,7,30,200]:
+            stream = agent.StructuredAnswer({"education", "skills"})
+            found = "".join(stream.feed(raw[i:i+chunk_size]) for i in range(0,len(raw),chunk_size))
+            self.assertEqual(found, text)
+            self.assertEqual(stream.finish(), ["education", "skills"])
+
+    def test_model_citations_cannot_be_missing_fabricated_or_unselected(self):
+        for bad in [
+            '{"answer":"Useful answer"}', '{"answer":"Useful answer","sources":[]}',
+            '{"answer":"Useful answer","sources":["bogus"]}',
+            '{"answer":"Useful answer","sources":["project-smart-home"]}',
+            '{"answer":"Useful answer","sources":["https://evil.invalid"]}',
+            '{"answer":"Useful answer","sources":["education"],"extra":true}',
+            '{"answer":"Useful answer","sources":["education"],"sources":["bogus"]}',
+            '{"answer":"Useful answer","sources":["education"]',
+            '{"answer":"","sources":["education"]}',
+        ]:
+            with self.subTest(bad=bad):
+                stream=agent.StructuredAnswer({"education"})
+                stream.feed(bad)
+                with self.assertRaises((ValueError,TypeError)):
+                    stream.finish()
+
+    def test_invalid_citations_never_complete_model_response(self):
+        original = httpx.AsyncClient
+        def provider(req):
+            content = json.dumps({"answer":"A useful answer", "sources":[]})
+            return httpx.Response(200,text='data: '+json.dumps({"choices":[{"delta":{"content":content},"finish_reason":"stop"}]})+'\n\ndata: [DONE]\n\n')
+        with patch.dict(os.environ, {"RESUME_AI_ENABLED":"true","RESUME_PROXY_TOKEN":"x"*40,"OPENAI_API_KEY":"mock","RESUME_MODEL":"gpt-6-luna"}), \
+             patch.object(agent.httpx,"AsyncClient",side_effect=lambda **kw: original(transport=httpx.MockTransport(provider),**kw)):
+            res=TestClient(agent.app).post("/api/resume-chat",headers={"Authorization":"Bearer "+"x"*40},json={"question":"What did Ammar study?","projectId":None,"history":[],"clientId":"d"*64})
+        events=[json.loads(line) for line in res.text.splitlines()]
+        self.assertEqual(events[-1]["type"],"error")
+        self.assertNotIn("done", [event["type"] for event in events])
+
+    def test_role_fit_includes_publication_status_and_never_treats_absence_as_evidence(self):
+        question="Warum passt Ammar zu einer Stelle in Robotik und Computer Vision? Begründe die Einschätzung mit seinen Projekten und nenne Grenzen seiner Erfahrung sowie Quellen aus dem Portfolio."
+        records=agent.select_records(question,None,[])
+        self.assertIn("publications", records)
+        self.assertIn("project-lidar-segmentation", records)
+        self.assertIn("project-camera-localization", records)
+        self.assertIn("NOT evidence",agent.SYSTEM_POLICY)
+
+    def test_model_config_uses_appropriate_supported_parameters_and_server_allowlist(self):
+        selected=agent.select_records("Do you know robotics?",None,[])
+        self.assertIn("education", selected)
+        self.assertIn("additional-projects",selected)
+        with patch.dict(os.environ,{},clear=True):
+            self.assertEqual(agent.configured_model(),"gpt-6-luna")
+        for model in agent.EVAL_MODELS:
+            request=agent.provider_request("Do you know robotics?",None,[],selected,model)
+            self.assertEqual(request["model"],model)
+            self.assertEqual(request["max_completion_tokens"],450)
+            self.assertTrue(request["stream"])
+            self.assertFalse(request["store"])
+            self.assertNotIn("tools",request)
+            self.assertEqual("temperature" in request,model=="gpt-4o-mini")
+            if model!="gpt-4o-mini": self.assertEqual(request["reasoning_effort"],"none")
+        with self.assertRaises(ValueError):
+            agent.provider_request("question",None,[],selected,"visitor-supplied")
+        with patch.dict(os.environ,{"RESUME_MODEL":"gpt-6.1-terra","RESUME_AI_ENABLED":"true","RESUME_PROXY_TOKEN":"x"*40,"OPENAI_API_KEY":"mock"}):
+            self.assertFalse(agent.ready())
 
     def test_snapshot_contains_no_private_contacts_or_uncertain_claims_as_fact(self):
         raw = json.dumps(agent.PACK, ensure_ascii=False)

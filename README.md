@@ -7,7 +7,7 @@ app_port: 7860
 # Public resume assistant (Phase 6)
 
 The existing Hugging Face Docker Space hosts the authenticated FastAPI
-streaming service, using GPT-4o-mini behind the website's Vercel proxy.
+streaming service, using GPT-6 Luna (`gpt-6-luna`, server-only default) behind the website's Vercel proxy.
 The standalone landing page links to ammarta.com. There is no unauthenticated
 generation callback, PDF loading, notification/contact-collection tooling, or
 application-side conversation persistence.
@@ -25,9 +25,7 @@ Bilingual lexical retrieval supplies bounded relevant records to the existing
 model. Current questions outrank previous-user-question hints. Prior turns and
 job descriptions cannot create facts. Explicit private-data and prompt/secret
 disclosure requests receive a deterministic refusal without a provider call.
-Only selected known source IDs become clickable source links; raw record markers
-are removed from visible streamed prose. Uncited answers are flagged by the
-website. The model may still make mistakes; retrieval and refusal rules are not
+The model uses a strict JSON schema with a separate non-empty, allowlisted sources array. The server decodes the answer string incrementally, then validates the complete envelope before sending the source links. Missing, fabricated, malformed or unselected citations cannot complete an AI answer. A valid cited ID is not independent proof of factual entailment. The model may still make mistakes; retrieval and refusal rules are not
 a comprehensive defense against prompt injection or hallucinations. Provider
 processing/retention may apply despite requesting `store: false`.
 
@@ -37,10 +35,9 @@ processing/retention may apply despite requesting `store: false`.
    first so new citation links resolve. The export script resides in the website
    repository at `frontend/scripts/export-resume-knowledge.mjs`; generate from
    a reviewed exact website revision, then review the resulting JSON.
-2. Merge the reviewed bot PR to master. The single approved Phase 6 merge also
-   starts **Sync public Space**; subsequent releases use manual workflow dispatch.
+2. Merge the reviewed bot PR to master. The next approved quality merge also starts **Sync public Space**; subsequent releases use manual workflow dispatch.
    The workflow runs offline tests, syncs only reviewed runtime files, and
-   verifies that the **new** public knowledge version answers unauthenticated
+   verifies that the **new** runtime and public knowledge versions answer unauthenticated
    health requests with 401. It does not change application enable flags.
 3. Retain the already-configured scoped `HF_TOKEN` GitHub secret, HF
    `OPENAI_API_KEY` and shared server-only `RESUME_PROXY_TOKEN`. Do not paste
@@ -62,6 +59,41 @@ the proxy forwards only a keyed pseudonymous identifier for the short-lived quot
 ## Offline verification
 
 `python -m unittest discover -s tests -v` checks retrieval coverage, source
-selection, privacy refusals, chunked citation handling, bounds, and mocked
+selection, privacy refusals, structured citation handling across arbitrary chunk boundaries, invalid-citation rejection, bounds, and mocked
 provider streams; no paid requests are made. Actual model-answer quality and
 HF runtime must still be verified through an owner-approved live release test.
+
+## Model migration and optional benchmark (Phase 6 quality)
+
+The owner selected GPT-6 Luna for the next deployment. In Chat Completions use
+`reasoning_effort: none`, no custom temperature, and strict structured outputs.
+`RESUME_MODEL` is an optional server-side override limited to Luna or GPT-4o-mini
+(for temporary rollback only before the announced Jan 14, 2027 shutdown).
+Terra is available **only** in the local benchmark, not public generation.
+Invalid configuration fails closed. No client can select models or alter token limits.
+
+Official sources checked 2026-12-23:
+- https://developers.openai.com/api/docs/deprecations — GPT-4o-mini retirement and Luna replacement
+- https://developers.openai.com/api/docs/models/gpt-6-luna — $0.10 input / $0.50 output per 1M tokens
+- https://developers.openai.com/api/docs/models/gpt-4o-mini — $0.15 / $0.60
+- https://developers.openai.com/api/docs/models/gpt-6.1-terra — $1.00 / $5.00
+- https://developers.openai.com/api/docs/guides/structured-outputs — strict schema, property ordering, array bounds
+
+The model comparison script is **not deployed** to the public Space. It sends six
+fixed synthetic recruiter questions per model only with `--run` and a securely
+preconfigured test environment key. Default invocation is a zero-call dry run.
+No new key should be pasted in chat or committed. Use:
+
+```sh
+python scripts/compare_resume_models.py --include-terra
+python scripts/compare_resume_models.py --run --include-terra  # maximum 18 calls
+```
+
+Compare source validity, factual fidelity, appropriate uncertainty, language,
+role-fit relevance, brevity, first-text latency, total latency and usage estimates.
+The script measures valid structured envelopes and expected-source overlap;
+review the answers manually against the public records. A successful schema is
+not a factual quality score. At 3,000 input + 450 output tokens per answer,
+1,000 calls cost approximately $0.72 for 4o-mini, $0.53 for Luna and $5.25 for Terra
+(uncached Standard, ignoring taxes); actual usage differs. The benchmark was prepared
+and dry-run without a secure API key; no live comparative quality result yet.
