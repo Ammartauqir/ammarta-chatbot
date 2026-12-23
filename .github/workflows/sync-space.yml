@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   sync:
-    # One owner-approved bilingual follow-up sync. Later releases require manual dispatch.
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || (github.event.before == '694e6d7e92ce2ec48774ab8242fb5734a34ec3cd' && startsWith(github.event.head_commit.message, 'Sync approved Phase 6 follow-up runtime phase6-followups-1')))
+    # One owner-approved comparison and thesis update. Later releases require manual dispatch.
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || (github.event.before == '847ec3d6d41346515090044ec59702969a024c65' && startsWith(github.event.head_commit.message, 'Sync approved Phase 6 follow-up runtime phase6-followups-2')))
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
