@@ -79,6 +79,36 @@ class PublicAgentTests(unittest.TestCase):
         self.assertNotIn("@gmail", data["messages"][0]["content"])
         self.assertNotIn("PUSHOVER", data["messages"][0]["content"])
 
+    def test_comparison_reserves_room_for_sources_and_rejects_a_truncated_answer(self):
+        payload = {**PAYLOAD,
+                   "question": ("Welche dieser Projekte waren akademisch, und welche Erfahrung "
+                                "hat Ammar in der Industrie? Bitte nenne konkrete Beispiele und Quellen."),
+                   "history": [{"role": "user", "content": "Which projects?\n[Portfolio: robotics]"},
+                               {"role": "assistant", "content": "Visual SLAM and LiDAR."}]}
+        calls = []
+
+        def provider(req):
+            calls.append(json.loads(req.content))
+            # The stream ended after visible text but before a complete sources array.
+            fragment = '{"answer":"Visual SLAM war ein Studienprojekt.","sources":['
+            choice = {"delta": {"content": fragment}, "finish_reason": "length"}
+            wire = "data: " + json.dumps({"choices": [choice]}) + "\n\ndata: [DONE]\n\n"
+            return httpx.Response(200, text=wire)
+
+        original = httpx.AsyncClient
+        with patch.object(agent.httpx, "AsyncClient", side_effect=lambda **kw:
+                          original(transport=httpx.MockTransport(provider), **kw)):
+            res = self.client.post("/api/resume-chat", headers=AUTH, json=payload)
+        events = [json.loads(line) for line in res.text.splitlines()]
+        self.assertEqual([event["type"] for event in events], ["delta", "error"])
+        self.assertEqual(events[-1]["code"], "incomplete")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["max_completion_tokens"], 450)
+        policy = " ".join(calls[0]["messages"][0]["content"].split("Selected public facts:")[0].split())
+        self.assertIn("90 words", policy)
+        self.assertIn("both academic work and industry experience", policy)
+        self.assertIn("separate sources array", policy)
+
     def test_incomplete_stream_and_provider_error(self):
         original = httpx.AsyncClient
         for response in [httpx.Response(500, text="internal secret"), httpx.Response(200, text='data: {"choices":[{"delta":{"content":"partial"}}]}\n\n')]:

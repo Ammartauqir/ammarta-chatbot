@@ -35,6 +35,20 @@ EVAL = [
 ]
 
 class KnowledgeTests(unittest.TestCase):
+    def test_industry_thesis_has_project_and_placement_evidence_in_both_languages(self):
+        for question in (
+            "War die Masterarbeit bei Continental akademisch oder industriell?",
+            "Was the Continental project academic work or industry experience?",
+        ):
+            with self.subTest(question=question):
+                selected = agent.select_records(question, None, [])
+                thesis = selected["project-lidar-segmentation"]
+                self.assertIn("Master’s thesis", thesis["type"])
+                self.assertIn("Continental", thesis["type"])
+                placement = next(role for role in selected["experience"]
+                                 if "Continental" in role["place"])
+                self.assertEqual(placement["role"], "Internship & Master’s Thesis")
+
     def test_project_comparison_recovers_the_domain_across_languages(self):
         question = ("Welche dieser Projekte waren akademisch, und welche Erfahrung hat Ammar "
                     "in der Industrie? Bitte nenne konkrete Beispiele und Quellen.")
