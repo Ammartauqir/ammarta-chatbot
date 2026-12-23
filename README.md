@@ -21,9 +21,12 @@ and additional engineering projects with the approved CV inventory. It excludes
 private CV files, private contact/referee data, confidential employer details,
 unconfirmed dates, unsupported results and unverified status claims.
 
-Bilingual lexical retrieval supplies bounded relevant records to the existing
-model. Current questions outrank previous-user-question hints. Prior turns and
-job descriptions cannot create facts. Explicit private-data and prompt/secret
+Bilingual retrieval selects up to nine public records for each question. For
+short follow-ups it looks for the nearest useful visitor topic in up to three
+prior AI exchanges. A public topic like robotics can recover project records
+even if the next question is in German. An explicit new project takes priority.
+Only the selected public records supply facts. Prior answers and job descriptions
+cannot create facts. Explicit private-data and prompt/secret
 disclosure requests receive a deterministic refusal without a provider call.
 The model uses a strict JSON schema with a separate non-empty, allowlisted sources array. The server decodes the answer string incrementally, then validates the complete envelope before sending the source links. Missing, fabricated, malformed or unselected citations cannot complete an AI answer. A valid cited ID is not independent proof of factual entailment. The model may still make mistakes; retrieval and refusal rules are not
 a comprehensive defense against prompt injection or hallucinations. Provider
@@ -35,7 +38,7 @@ processing/retention may apply despite requesting `store: false`.
    first so new citation links resolve. The export script resides in the website
    repository at `frontend/scripts/export-resume-knowledge.mjs`; generate from
    a reviewed exact website revision, then review the resulting JSON.
-2. Merge the reviewed bot PR to master. The next approved quality merge also starts **Sync public Space**; subsequent releases use manual workflow dispatch.
+2. Merge the reviewed bot PR to master. Manually run **Sync public Space** on master.
    The workflow runs offline tests, syncs only reviewed runtime files, and
    verifies that the **new** runtime and public knowledge versions answer unauthenticated
    health requests with 401. It does not change application enable flags.
@@ -62,6 +65,15 @@ the proxy forwards only a keyed pseudonymous identifier for the short-lived quot
 selection, privacy refusals, structured citation handling across arbitrary chunk boundaries, invalid-citation rejection, bounds, and mocked
 provider streams; no paid requests are made. Actual model-answer quality and
 HF runtime must still be verified through an owner-approved live release test.
+
+For the bilingual regression check, ask “do you know robotics”, then “Which
+projects?” and “Welche dieser Projekte waren akademisch, und welche Erfahrung
+hat Ammar in der Industrie? Bitte nenne konkrete Beispiele und Quellen.”
+Check that the German answer classifies the named examples using their actual
+records, such as Visual SLAM at TU Dortmund and path planning for the bachelor's
+thesis. Look for separate evidence of industry work and links to the relevant
+project records and employment history. If mentioned, the Continental placement
+combined an internship and a master's thesis.
 
 ## Model migration and optional benchmark (Phase 6 quality)
 

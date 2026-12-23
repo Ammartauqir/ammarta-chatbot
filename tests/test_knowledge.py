@@ -35,6 +35,62 @@ EVAL = [
 ]
 
 class KnowledgeTests(unittest.TestCase):
+    def test_project_comparison_recovers_the_domain_across_languages(self):
+        question = ("Welche dieser Projekte waren akademisch, und welche Erfahrung hat Ammar "
+                    "in der Industrie? Bitte nenne konkrete Beispiele und Quellen.")
+        expected = {"additional-projects", "experience", "project-camera-localization",
+                    "project-lidar-segmentation"}
+        history = [
+            {"role": "user", "content": "Which projects?\n[Portfolio: robotics]"},
+            {"role": "assistant", "content": "Unsupported claim about a smart home project."},
+        ]
+        for followup, prior in [
+            (question, history),
+            ("Welche davon hat er beruflich umgesetzt?", history),
+            ("Was davon war Teil des Studiums?", history),
+            ("Ordne die genannten Projekte nach Studium und Industrie ein.", history),
+            ("Which of those were academic and which were industry work?", history),
+            (question + "\n[Portfolio: robotics]", []),
+            ("Welche Robotikprojekte waren akademisch?", []),
+        ]:
+            with self.subTest(question=followup):
+                selected = agent.select_records(followup, None, prior)
+                self.assertTrue(expected.issubset(selected), list(selected))
+                self.assertLessEqual(len(selected), 9)
+                self.assertNotIn("project-smart-home", selected)
+                records = {x["title"]: x["context"] for x in selected["additional-projects"]}
+                self.assertIn("academic project", records["Visual SLAM"])
+                self.assertIn("Bachelor", records["Mobile robot path planning"])
+                self.assertIn("professional", records["Vehicle speed estimation and lane departure warning"])
+                request = agent.provider_request(followup, None, prior, selected, agent.DEFAULT_MODEL)
+                allowed = request["response_format"]["json_schema"]["schema"]["properties"]["sources"]["items"]["enum"]
+                self.assertEqual(set(allowed), set(selected))
+                self.assertNotIn("Unsupported claim", request["messages"][0]["content"])
+                self.assertEqual(request["messages"][-1]["content"], followup)
+
+    def test_carry_a_topic_through_short_followups_but_stop_at_a_new_subject(self):
+        def exchanges(*questions):
+            return [message for q in questions for message in (
+                {"role": "user", "content": q},
+                {"role": "assistant", "content": "Untrusted reference to ESP32."},
+            )]
+        history = exchanges("Welche Projekte zur Robotik hat er umgesetzt?", "Beispiele?", "Mehr Details?")
+        selected = agent.select_records("Welche davon waren akademisch?", None, history)
+        self.assertIn("project-camera-localization", selected)
+        self.assertIn("additional-projects", selected)
+        self.assertNotIn("project-esp32-dashboard", selected)
+        for question, project, prior in [
+            ("Wie funktioniert sein Chatbot?", None, history),
+            ("Was war sein Beitrag?", "portfolio-assistant", history),
+            ("Und welche Tools hat er dafür verwendet?", None,
+             exchanges("Welche Robotikprojekte?", "Was macht sein Chatbot?")),
+        ]:
+            with self.subTest(question=question):
+                selected = agent.select_records(question, project, prior)
+                self.assertIn("project-portfolio-assistant", selected)
+                self.assertNotIn("project-camera-localization", selected)
+                self.assertNotIn("project-lidar-segmentation", selected)
+
     def test_follow_up_can_retrieve_projects_from_a_public_topic_alone(self):
         for question in ("Which projects?", "Welche Projekte?"):
             with self.subTest(question=question):
