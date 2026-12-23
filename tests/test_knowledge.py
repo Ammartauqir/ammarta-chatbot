@@ -35,6 +35,20 @@ EVAL = [
 ]
 
 class KnowledgeTests(unittest.TestCase):
+    def test_follow_up_can_retrieve_projects_from_a_public_topic_alone(self):
+        for question in ("Which projects?", "Welche Projekte?"):
+            with self.subTest(question=question):
+                selected = agent.select_records(question + "\n[Portfolio: robotics]", None, [])
+                for key in ("project-lidar-segmentation", "project-camera-localization",
+                            "additional-projects"):
+                    self.assertIn(key, selected)
+
+    def test_assistant_case_study_describes_the_privacy_choice(self):
+        record = agent.select_records("How does the portfolio assistant work?", None, [])
+        approach = record["project-portfolio-assistant"]["approach"].lower()
+        self.assertIn("local answers only", approach)
+        self.assertNotIn("opt-in", approach)
+
     def test_bilingual_retrieval_coverage(self):
         for question, expected in EVAL:
             with self.subTest(question=question):
