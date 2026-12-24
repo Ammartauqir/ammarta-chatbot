@@ -14,7 +14,7 @@ application-side conversation persistence.
 
 ## Public knowledge and answer policy
 
-Only `data/public_portfolio.json` is loaded. It is generated from the matching
+The baseline `data/public_portfolio.json` is generated from the matching
 owner-approved public website revision (see `portfolioCommit` and `version`).
 Phase 6 aligns the professional timeline, education, technical tooling, research
 and additional engineering projects with the approved CV inventory. It excludes
@@ -32,7 +32,30 @@ The model uses a strict JSON schema with a separate non-empty, allowlisted sourc
 a comprehensive defense against prompt injection or hallucinations. Provider
 processing/retention may apply despite requesting `store: false`.
 
-## Release (owner approval required)
+## Approved CV updates (Phase 6.5)
+
+The independent supplement in `data/cv_updates.json` starts empty. It contains
+only public, owner-approved English or German wording about experience, projects,
+education, skills and certificates. Up to four relevant entries share the
+`cv-updates` source within the existing evidence budget. The assistant prioritizes
+these entries if the older portfolio differs. The website can cite them directly
+while the portfolio pages follow their own release schedule.
+
+Install this runtime with a manual **Sync public Space** on `master` and deploy
+the matching chat adapter once before publishing any entries. The owner’s
+approval workflow commits just this JSON file. The **Sync public Space** workflow
+accepts an automatic release only for the expected owner, branch, commit message
+and single-file change. It runs tests and uploads only the supplement using the
+existing `HF_TOKEN`. Ordinary code changes still require a manual release.
+
+The public GET route `/api/resume-chat/updates` serves the validated file
+without generating answers. Deployment checks the bytes, version digest and
+unauthenticated health response. If the automatic run fails after publication
+on GitHub, inspect the latest master revision and retry the deployment. To
+withdraw a fact, approve its removal and verify the replacement feed. Public
+Git history persists. Disabling AI alone leaves the public feed available.
+
+## Portfolio and runtime releases (owner approval required)
 
 1. Review the matching website PR and public knowledge diff. Deploy the website
    first so new citation links resolve. The export script resides in the website
