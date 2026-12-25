@@ -1,24 +1,45 @@
 name: Sync public Space
 on:
   workflow_dispatch:
-  push:
+    inputs:
+      scope:
+        description: 'Choose updates-only for approved facts or full for a reviewed runtime and portfolio release'
+        type: choice
+        required: true
+        default: updates-only
+        options:
+          - updates-only
+          - full
+  pull_request:
     branches: [master]
-    paths: ['.github/workflows/sync-space.yml']
 permissions:
   contents: read
-concurrency:
-  group: public-space-sync
-  cancel-in-progress: true
 jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
   sync:
-    # One owner-approved comparison and thesis update. Later releases require manual dispatch.
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || (github.event.before == '847ec3d6d41346515090044ec59702969a024c65' && startsWith(github.event.head_commit.message, 'Sync approved Phase 6 follow-up runtime phase6-followups-2')))
+    concurrency:
+      group: public-space-sync
+      cancel-in-progress: false
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Require a regular public updates file
+        run: test -f data/cv_updates.json && test ! -L data/cv_updates.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -34,22 +55,40 @@ jobs:
               launch.assert_called_once()
               assert launch.call_args.args[0] is agent.app
           PY
-      - name: Upload reviewed public runtime only
+      - name: Confirm the approved revision is still current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
+          test "$current" = "$GITHUB_SHA"
+      - name: Upload only approved public files
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          RELEASE_SCOPE: ${{ inputs.scope }}
         run: |
           python - <<'PY'
           import os
           from huggingface_hub import HfApi
           api = HfApi(token=os.environ["HF_TOKEN"])
-          api.upload_folder(
-              repo_id="AmmarTauqir/virtual_resume", repo_type="space", folder_path=".",
-              allow_patterns=["README.md", "Dockerfile", "requirements.txt", "virtual_resume_chat_agent.py", "data/public_portfolio.json"],
-              delete_patterns=["data/AmmarCV.pdf", "data/LinkedInProfile.pdf", "summary.txt", "profile.md", "data/summary.txt", "data/profile.md"],
-              commit_message="Deploy reviewed public-only portfolio streaming service",
-          )
+          space = dict(repo_id="AmmarTauqir/virtual_resume", repo_type="space")
+          scope = os.environ["RELEASE_SCOPE"]
+          if scope == "updates-only":
+              path = "data/cv_updates.json"
+              api.upload_file(**space, path_or_fileobj=path, path_in_repo=path,
+                              commit_message="Refresh approved CV updates")
+          elif scope == "full":
+              api.upload_folder(
+                  **space, folder_path=".",
+                  allow_patterns=["README.md", "Dockerfile", "requirements.txt",
+                                  "virtual_resume_chat_agent.py", "cv_updates.py",
+                                  "data/public_portfolio.json", "data/cv_updates.json"],
+                  delete_patterns=["data/AmmarCV.pdf", "data/LinkedInProfile.pdf", "summary.txt", "profile.md", "data/summary.txt", "data/profile.md"],
+                  commit_message="Deploy reviewed public-only portfolio streaming service",
+              )
+          else:
+              raise SystemExit("Select updates-only or full before publishing.")
           PY
-      - name: Verify the new route rejects unauthenticated callers
+      - name: Verify the deployed public facts, runtime and health authentication
         run: |
           python - <<'PY'
           import json
@@ -57,7 +96,7 @@ jobs:
           import httpx
           from pathlib import Path
           version = json.loads(Path("data/public_portfolio.json").read_text())["version"]
-          from virtual_resume_chat_agent import RUNTIME_VERSION
+          from virtual_resume_chat_agent import RUNTIME_VERSION, UPDATES_VERSION
           url = "https://ammartauqir-virtual-resume.hf.space/api/resume-chat/health"
           deadline = time.monotonic() + 540
           with httpx.Client(timeout=15, follow_redirects=False) as client:
@@ -66,8 +105,13 @@ jobs:
                       r = client.get(url)
                       if (r.status_code == 401 and r.json() == {"error": "unauthorized"}
                               and r.headers.get("x-resume-knowledge-version") == version
+                              and r.headers.get("x-resume-updates-version") == UPDATES_VERSION
                               and r.headers.get("x-resume-runtime-version") == RUNTIME_VERSION):
-                          print("New runtime and snapshot versions are serving and reject unauthenticated access.")
+                          feed = client.get("https://ammartauqir-virtual-resume.hf.space/api/resume-chat/updates")
+                          if feed.status_code != 200 or feed.content != Path("data/cv_updates.json").read_bytes():
+                              time.sleep(10)
+                              continue
+                          print("The approved feed, runtime, portfolio and authentication checks passed.")
                           break
                   except (httpx.HTTPError, ValueError):
                       pass
