@@ -1,11 +1,17 @@
 name: Sync public Space
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: 'Choose updates-only for approved facts or full for a reviewed runtime and portfolio release'
+        type: choice
+        required: true
+        default: updates-only
+        options:
+          - updates-only
+          - full
   pull_request:
     branches: [master]
-  push:
-    branches: [master]
-    paths: ['data/cv_updates.json']
 permissions:
   contents: read
 jobs:
@@ -25,28 +31,15 @@ jobs:
     concurrency:
       group: public-space-sync
       cancel-in-progress: false
-    # Only the owner-approved, single-file update can publish automatically.
-    # Runtime releases still require manual dispatch on master.
-    if: >-
-      github.ref == 'refs/heads/master' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'push' && github.actor == github.repository_owner &&
-        github.event.head_commit.message == 'Publish owner-approved CV updates'))
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
           persist-credentials: false
-      - name: Require a single data-only commit for automatic publication
-        if: github.event_name == 'push'
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          test "$(git rev-parse HEAD^)" = "$BEFORE"
-          test "$(git diff --name-only --no-renames HEAD^ HEAD)" = 'data/cv_updates.json'
-          test -f data/cv_updates.json && test ! -L data/cv_updates.json
+      - name: Require a regular public updates file
+        run: test -f data/cv_updates.json && test ! -L data/cv_updates.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -71,17 +64,19 @@ jobs:
       - name: Upload only approved public files
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          RELEASE_SCOPE: ${{ inputs.scope }}
         run: |
           python - <<'PY'
           import os
           from huggingface_hub import HfApi
           api = HfApi(token=os.environ["HF_TOKEN"])
           space = dict(repo_id="AmmarTauqir/virtual_resume", repo_type="space")
-          if os.environ["GITHUB_EVENT_NAME"] == "push":
+          scope = os.environ["RELEASE_SCOPE"]
+          if scope == "updates-only":
               path = "data/cv_updates.json"
               api.upload_file(**space, path_or_fileobj=path, path_in_repo=path,
                               commit_message="Refresh approved CV updates")
-          else:
+          elif scope == "full":
               api.upload_folder(
                   **space, folder_path=".",
                   allow_patterns=["README.md", "Dockerfile", "requirements.txt",
@@ -90,8 +85,10 @@ jobs:
                   delete_patterns=["data/AmmarCV.pdf", "data/LinkedInProfile.pdf", "summary.txt", "profile.md", "data/summary.txt", "data/profile.md"],
                   commit_message="Deploy reviewed public-only portfolio streaming service",
               )
+          else:
+              raise SystemExit("Select updates-only or full before publishing.")
           PY
-      - name: Verify the new route rejects unauthenticated callers
+      - name: Verify the deployed public facts, runtime and health authentication
         run: |
           python - <<'PY'
           import json
