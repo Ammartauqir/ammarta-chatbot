@@ -21,7 +21,7 @@ FACTS = PACK["facts"]
 UPDATES_RAW = (DATA / "cv_updates.json").read_bytes()
 CV_UPDATES = cv_updates.loads(UPDATES_RAW)["entries"]
 UPDATES_VERSION = hashlib.sha256(UPDATES_RAW).hexdigest()
-RUNTIME_VERSION = "phase6-approved-updates-1"
+RUNTIME_VERSION = "phase6-research-2026-12-26"
 DEFAULT_MODEL = "gpt-6-luna"
 # Server-only rollback setting, never accepted from a visitor. GPT-4o-mini is
 # deprecated and must not be used beyond the provider retirement date.
@@ -86,8 +86,12 @@ ALIASES = {
     "education": ("education", "study", "studied", "degree", "master", "bachelor", "qualification", "studium", "studiert", "ausbildung", "studienabschluss", "abschluss", "hochschule", "universität", "tu dortmund", "punjab"),
     "skills": ("skills", "tool", "tools", "technology", "technologies", "programming", "languages", "stack", "python", "c++", "bash", "groovy", "jenkins", "docker", "linux", "fähigkeit", "kenntnisse", "programmiersprachen", "werkzeuge", "technologien"),
     "languages": ("language", "languages", "german", "english", "urdu", "b1", "deutsch", "englisch", "sprachen", "sprachkenntnisse", "b1-zertifikat"),
-    "research": ("research", "robotics", "perception", "sensor fusion", "machine vision", "computer vision", "robotik", "forschung", "wahrnehmung", "sensorfusion", "bildverarbeitung"),
-    "publications": ("publication", "publications", "paper", "papers", "manuscript", "icra", "ipsn", "icosst", "journal", "publikation", "publikationen", "veröffentlichung", "veröffentlichungen", "manuskript"),
+    "research": ("research", "robotics", "perception", "sensor fusion", "machine vision", "computer vision", "robotik", "forschung", "wahrnehmung", "sensorfusion", "bildverarbeitung",
+                 "comsoc", "wivi-pass", "wivipass", "award", "awards", "prize", "prizes",
+                 "preis", "preise", "auszeichnung", "auszeichnungen"),
+    "publications": ("publication", "publications", "paper", "papers", "manuscript", "icra", "ipsn", "icosst", "journal", "publikation", "publikationen", "veröffentlichung", "veröffentlichungen", "manuskript",
+                     "ijcsns", "quad copter", "quadcopter", "quadrokopter", "millimeter wave",
+                     "satellite-earth", "motion planning", "perception vs. reality"),
     "additional-projects": ("slam", "odometry", "loop closure", "path planning", "genetic algorithm", "quadcopter", "satellite", "bluetooth", "dehazing", "coursework", "stereo camera", "lane departure", "vehicle speed", "parking", "line following", "pfadplanung", "genetischer algorithmus", "quadrokopter", "satellit", "spurerkennung", "geschwindigkeit", "projektarbeit"),
     "contact": ("contact", "hire", "availability", "available", "email", "kontakt", "verfügbar", "einstellen", "bewerbung"),
     "project-developer-tools": ("developer tools", "developer tooling", "code generator", "code generation", "state machine", "state machines", "json", "entwicklerwerkzeuge", "codegenerierung", "generator", "zustandsautomat", "zustandsautomaten", "build", "release"),

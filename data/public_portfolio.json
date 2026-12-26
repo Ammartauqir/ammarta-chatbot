@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": "2026-12-23-phase6-hybrid",
-  "portfolioCommit": "279061a81b9673efc84aa9ed84b65a46cdba0a7e",
+  "version": "2026-12-26-publications",
+  "portfolioCommit": "9f6971e580470dc9b951df7456c08ff29c250f5e",
   "facts": {
     "about": {
       "name": "Muhammad Ammar Tauqir",
@@ -152,6 +152,10 @@
     ],
     "research": [
       {
+        "title": "IEEE ComSoc Student Competition",
+        "text": "Ammar was on the TU Dortmund team that won first prize in the 2021 IEEE ComSoc Student Competition for WiVi-Pass."
+      },
+      {
         "title": "Perceiving the physical world",
         "text": "3D scene understanding, complementary sensors, and visual information that can support real decisions."
       },
@@ -165,11 +169,11 @@
       }
     ],
     "publications": [
-      "A. Tauqir, B. Wang (2021). LiDAR Semantic Segmentation Cross-Dataset Learning and Evaluation. Manuscript submitted to ICRA 2022; publication status not confirmed.",
-      "Huang, Y., Wu, Ammar T., et al. (2020). Perception vs. Reality. IPSN 2020.",
-      "Shakeel-ur-Rehman, Tauqir, M. A., et al. (2017). Performance Analysis in Satellite-Earth Systems. IJCSNS.",
-      "Ullah, A., Tauqir, M. A., et al. (2016). Motion Planning Techniques. ICOSST 2016.",
-      "Khan, M. K., Tauqir, A., et al. Surveillance Quadcopter Design. Journal of Quality and Technology Management. Publication year not confirmed."
+      "Y. Huang, F.-J. Wu, …, A. Tauqir, Y. Wang (2020). Demo Abstract: Perception vs. Reality - Never Believe in What You See. 19th ACM/IEEE International Conference on Information Processing in Sensor Networks (IPSN), pp. 363–364.",
+      "Shakeel-ur-Rehman, M. A. Tauqir, M. Iqbal (2017). Performance Analysis of Millimeter Wave in Satellite-Earth Systems. International Journal of Computer Science and Network Security (IJCSNS), 17(7), pp. 258–266.",
+      "M. K. Khan, A. Tauqir, H. Muazzam, O. M. Butt (2017). Design of an Autonomous Surveillance Quad Copter. Journal of Quality and Technology Management, 13(1), pp. 85–98.",
+      "A. Ullah, H. Muazzam, M. A. Tauqir, B. T. Mehmood (2016). Comparative analysis of motion planning techniques for autonomous mobile robots. International Conference on Open Source Systems & Technologies (ICOSST), pp. 23–28.",
+      "A. Tauqir, B. Wang (2021). LiDAR Semantic Segmentation Cross-Dataset Learning and Evaluation. Manuscript submitted to ICRA 2022 (publication status not confirmed)."
     ],
     "additional-projects": [
       {
