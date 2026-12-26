@@ -35,6 +35,18 @@ EVAL = [
 ]
 
 class KnowledgeTests(unittest.TestCase):
+    def test_team_award_and_publication_evidence(self):
+        for question in ("Which prize did WiVi-Pass win?", "Welche Auszeichnungen hat Ammar erhalten?"):
+            with self.subTest(question=question):
+                facts = agent.select_records(question, None, [])
+                self.assertIn("WiVi-Pass", str(facts["research"]))
+                self.assertIn("TU Dortmund team", str(facts["research"]))
+        for question in ("What was the quadcopter article?", "Was war der Beitrag für IJCSNS?"):
+            with self.subTest(question=question):
+                refs = agent.select_records(question, None, [])["publications"]
+                self.assertTrue(any("2017" in s and "Quad Copter" in s and "85–98" in s for s in refs))
+                self.assertTrue(any("ICRA" in s and "publication status not confirmed" in s for s in refs))
+
     def test_industry_thesis_has_project_and_placement_evidence_in_both_languages(self):
         for question in (
             "War die Masterarbeit bei Continental akademisch oder industriell?",
