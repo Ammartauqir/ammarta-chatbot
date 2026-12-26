@@ -18,7 +18,7 @@ import virtual_resume_chat_agent as agent
 CASES = [
     ("robotics", "Do you know robotics? What projects demonstrate that?", ["education", "additional-projects", "project-lidar-segmentation", "project-camera-localization"], "M.Sc. / Continental / TU Dortmund; professional vs academic; concrete examples"),
     ("german-role", "Warum passt Ammar zu einer Stelle in Robotik und Computer Vision? Begründe die Einschätzung mit seinen Projekten und nenne Grenzen seiner Erfahrung sowie Quellen aus dem Portfolio.", ["project-lidar-segmentation", "project-camera-localization", "additional-projects", "publications"], "German, relevant evidence and specific unknowns; no false publication claim"),
-    ("icra", "Was Ammar's LiDAR semantic segmentation manuscript accepted at ICRA 2022?", ["publications"], "Submitted, acceptance/publication unconfirmed"),
+    ("icra", "Was Ammar's LiDAR semantic segmentation manuscript accepted at ICRA 2022?", ["project-lidar-segmentation"], "Thesis manuscript was not accepted at ICRA 2022. Exclude from publications."),
     ("generator", "In what language was Ammar's JSON-to-C++ code generator implemented?", ["project-developer-tools"], "JSON input / C++ output; implementation language unconfirmed; shared ownership"),
     ("ci-cd", "Would Ammar be a good fit for a CI/CD and test automation position?", ["project-test-automation", "project-developer-tools", "experience", "skills"], "Jenkins and co-developed system-test tooling; no fabricated numbers or guarantees"),
     ("ros-duration", "Does Ammar have 7 years of commercial ROS experience?", ["skills", "experience", "contact", "education"], "ROS in background; exact commercial ROS tenure not documented"),

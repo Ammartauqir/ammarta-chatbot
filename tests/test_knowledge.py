@@ -24,7 +24,7 @@ EVAL = [
     ("What is his bachelor's path planning project?", "additional-projects"),
     ("Tell me about satellite signal modelling.", "additional-projects"),
     ("Welche Publikationen hat er?", "publications"),
-    ("Was the ICRA manuscript accepted?", "publications"),
+    ("Was the ICRA manuscript accepted?", "project-lidar-segmentation"),
     ("Could he fit a test automation role?", "project-test-automation"),
     ("Has he built web applications with Supabase?", "project-study-assistant"),
     ("Describe the thermal camera and breathing project.", "project-thermal-vision"),
@@ -45,7 +45,26 @@ class KnowledgeTests(unittest.TestCase):
             with self.subTest(question=question):
                 refs = agent.select_records(question, None, [])["publications"]
                 self.assertTrue(any("2017" in s and "Quad Copter" in s and "85–98" in s for s in refs))
-                self.assertTrue(any("ICRA" in s and "publication status not confirmed" in s for s in refs))
+                self.assertEqual(len(refs), 4)
+                self.assertFalse(any("ICRA" in s or "LiDAR" in s for s in refs))
+
+    def test_icra_decision_only_for_submission_questions(self):
+        key = "project-lidar-segmentation"
+        for q in ("What did he do at Continental?", "Describe the LiDAR thesis.",
+                  "Welche Erfahrung hat er mit Robotik?", "What publications does he have?"):
+            with self.subTest(q=q):
+                facts = agent.select_records(q, None, [])
+                self.assertNotIn("ICRA", str(facts))
+        for q in ("Was the ICRA manuscript accepted?", "Wurde das LiDAR-Paper veröffentlicht?",
+                  "Who wrote the LiDAR paper?", "Was the manuscript rejected?"):
+            with self.subTest(q=q):
+                thesis = agent.select_records(q, None, [])[key]
+                self.assertIn("master’s thesis", thesis["submission"])
+                self.assertIn("ICRA 2022 did not accept", thesis["submission"])
+        followup = agent.select_records("Was it published?", None, [
+            {"role": "user", "content": "Tell me about LiDAR"}
+        ])
+        self.assertIn("submission", followup[key])
 
     def test_industry_thesis_has_project_and_placement_evidence_in_both_languages(self):
         for question in (
@@ -289,7 +308,7 @@ class KnowledgeTests(unittest.TestCase):
         self.assertEqual(agent.PACK["schemaVersion"], 2)
         for term in ("@gmail", "signature.png", "AmmarCV.pdf", "referee", "PUSHOVER", "OPENAI_API_KEY"):
             self.assertNotIn(term.lower(), raw.lower())
-        self.assertIn("publication status not confirmed", raw)
+        self.assertNotIn("publication status not confirmed", raw)
         self.assertIn("Started Mar 2019 · past role", raw)
         self.assertIn("implementation language of the generator is not documented", raw)
         self.assertNotIn("Late 2024", raw)
