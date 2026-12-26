@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": "2026-12-26-publications",
-  "portfolioCommit": "9f6971e580470dc9b951df7456c08ff29c250f5e",
+  "version": "2026-12-26-lidar-thesis",
+  "portfolioCommit": "33eda3f2d2046283cce18cfa28f839161beb7bb8",
   "facts": {
     "about": {
       "name": "Muhammad Ammar Tauqir",
@@ -47,7 +47,7 @@
         "date": "Nov 2020 – Aug 2021",
         "role": "Internship & Master’s Thesis",
         "place": "Continental · ADAS",
-        "detail": "LiDAR point-cloud semantic segmentation using machine-learning methods."
+        "detail": "Trained a 3D U-Net to classify LiDAR points into 18 road-scene categories and evaluated how well it worked across datasets."
       },
       {
         "date": "Started Mar 2019 · past role",
@@ -172,8 +172,7 @@
       "Y. Huang, F.-J. Wu, …, A. Tauqir, Y. Wang (2020). Demo Abstract: Perception vs. Reality - Never Believe in What You See. 19th ACM/IEEE International Conference on Information Processing in Sensor Networks (IPSN), pp. 363–364.",
       "Shakeel-ur-Rehman, M. A. Tauqir, M. Iqbal (2017). Performance Analysis of Millimeter Wave in Satellite-Earth Systems. International Journal of Computer Science and Network Security (IJCSNS), 17(7), pp. 258–266.",
       "M. K. Khan, A. Tauqir, H. Muazzam, O. M. Butt (2017). Design of an Autonomous Surveillance Quad Copter. Journal of Quality and Technology Management, 13(1), pp. 85–98.",
-      "A. Ullah, H. Muazzam, M. A. Tauqir, B. T. Mehmood (2016). Comparative analysis of motion planning techniques for autonomous mobile robots. International Conference on Open Source Systems & Technologies (ICOSST), pp. 23–28.",
-      "A. Tauqir, B. Wang (2021). LiDAR Semantic Segmentation Cross-Dataset Learning and Evaluation. Manuscript submitted to ICRA 2022 (publication status not confirmed)."
+      "A. Ullah, H. Muazzam, M. A. Tauqir, B. T. Mehmood (2016). Comparative analysis of motion planning techniques for autonomous mobile robots. International Conference on Open Source Systems & Technologies (ICOSST), pp. 23–28."
     ],
     "additional-projects": [
       {
@@ -283,7 +282,7 @@
     "project-lidar-segmentation": {
       "name": "LiDAR Semantic Segmentation",
       "title": "Understanding a world of points",
-      "summary": "Training and evaluating semantic segmentation models for automotive LiDAR point clouds across datasets.",
+      "summary": "I tested how well a 3D U-Net trained on one LiDAR dataset could classify points in another.",
       "contribution": "Training and evaluation of semantic-segmentation models, including cross-dataset comparison and ablation experiments.",
       "evidence": "This overview describes the work listed in my profile. A thesis PDF, reproducible benchmark, and public implementation are not linked here; please contact me for further details.",
       "type": "Master’s thesis · Continental ADAS",
@@ -293,7 +292,8 @@
         "Machine learning",
         "LiDAR"
       ],
-      "approach": "During my internship and master’s thesis at Continental ADAS, I trained a 3D U-Net to assign LiDAR points to 18 road-scene categories, compared performance across datasets, and evaluated model changes in ablation studies."
+      "approach": "During my internship and master’s thesis at Continental ADAS, I trained a 3D U-Net to assign LiDAR points to 18 road-scene categories, compared performance across datasets, and evaluated model changes in ablation studies.",
+      "submission": "Ammar was the first author of a LiDAR manuscript based on his master’s thesis at Continental ADAS. ICRA 2022 did not accept it for publication."
     },
     "project-thermal-vision": {
       "name": "Thermal Vision System",

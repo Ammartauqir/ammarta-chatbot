@@ -21,7 +21,7 @@ FACTS = PACK["facts"]
 UPDATES_RAW = (DATA / "cv_updates.json").read_bytes()
 CV_UPDATES = cv_updates.loads(UPDATES_RAW)["entries"]
 UPDATES_VERSION = hashlib.sha256(UPDATES_RAW).hexdigest()
-RUNTIME_VERSION = "phase6-research-2026-12-26"
+RUNTIME_VERSION = "phase6-lidar-thesis-2026-12-26"
 DEFAULT_MODEL = "gpt-6-luna"
 # Server-only rollback setting, never accepted from a visitor. GPT-4o-mini is
 # deprecated and must not be used beyond the provider retirement date.
@@ -56,8 +56,11 @@ projects, and exploratory interests. Preserve shared ownership ("contributed",
 Use exact published dates only; do not infer an end date, time spent in a technology,
 proficiency ratings, title/seniority, or quantified impact. Do not double-count
 overlapping ALTEN assignment, employment and research periods as years of experience. Earlier CV-listed tools
-are historical exposure, not a claim of current mastery. A submitted manuscript is
-not an accepted publication. Do not imply unmeasured outcomes or production status.
+are historical exposure, not a claim of current mastery.
+Count only the publications list as published work. Describe LiDAR as thesis research.
+Use a project's submission field only for specific questions about that manuscript
+or its status. Never infer the reasons for a decision or invent reviews.
+Do not imply unmeasured outcomes or production status.
 For role-fit questions, connect documented work to requirements, identify gaps or
 unknowns, and invite the recruiter to confirm them; never guarantee suitability,
 certifications, availability, salary, citizenship, or other personal circumstances.
@@ -89,7 +92,7 @@ ALIASES = {
     "research": ("research", "robotics", "perception", "sensor fusion", "machine vision", "computer vision", "robotik", "forschung", "wahrnehmung", "sensorfusion", "bildverarbeitung",
                  "comsoc", "wivi-pass", "wivipass", "award", "awards", "prize", "prizes",
                  "preis", "preise", "auszeichnung", "auszeichnungen"),
-    "publications": ("publication", "publications", "paper", "papers", "manuscript", "icra", "ipsn", "icosst", "journal", "publikation", "publikationen", "veröffentlichung", "veröffentlichungen", "manuskript",
+    "publications": ("publication", "publications", "paper", "papers", "ipsn", "icosst", "journal", "publikation", "publikationen", "veröffentlichung", "veröffentlichungen",
                      "ijcsns", "quad copter", "quadcopter", "quadrokopter", "millimeter wave",
                      "satellite-earth", "motion planning", "perception vs. reality"),
     "additional-projects": ("slam", "odometry", "loop closure", "path planning", "genetic algorithm", "quadcopter", "satellite", "bluetooth", "dehazing", "coursework", "stereo camera", "lane departure", "vehicle speed", "parking", "line following", "pfadplanung", "genetischer algorithmus", "quadrokopter", "satellit", "spurerkennung", "geschwindigkeit", "projektarbeit"),
@@ -97,7 +100,7 @@ ALIASES = {
     "project-developer-tools": ("developer tools", "developer tooling", "code generator", "code generation", "state machine", "state machines", "json", "entwicklerwerkzeuge", "codegenerierung", "generator", "zustandsautomat", "zustandsautomaten", "build", "release"),
     "project-test-automation": ("test automation", "testing", "system tests", "regression", "integration tests", "ci/cd", "jenkins", "testautomatisierung", "systemtest", "systemtests", "integrationstest", "regressionstest", "testen"),
     "project-embedded-systems": ("embedded", "gateway", "infotainment", "power management", "thermal management", "startup", "shutdown", "eingebettet", "energieverwaltung", "thermomanagement", "embedded-software", "automotive"),
-    "project-lidar-segmentation": ("continental", "lidar", "point cloud", "segmentation", "3d u-net", "deep learning", "ablation", "cross-dataset", "punktwolke", "punktwolken", "segmentierung", "maschinelles lernen", "ablationsstudie"),
+    "project-lidar-segmentation": ("icra", "icra2022", "manuscript", "manuskript", "continental", "lidar", "point cloud", "segmentation", "3d u-net", "deep learning", "ablation", "cross-dataset", "punktwolke", "punktwolken", "segmentierung", "maschinelles lernen", "ablationsstudie"),
     "project-thermal-vision": ("thermal camera", "thermal video", "breathing", "thermal vision", "wärmebild", "thermalkamera", "atmung"),
     "project-camera-localization": ("camera localization", "camera-based", "camera based localization", "multi-camera", "triangulation", "logistics", "3d position", "kamerabasiert", "lokalisierung", "triangulation", "logistik"),
     "project-study-assistant": ("mystudydreams", "study assistant", "student profiles", "next.js", "supabase", "web application", "webanwendung", "studienassistent"),
@@ -251,6 +254,15 @@ def select_updates(q, project, history):
     return [row for _, row in matches[:4]]
 
 
+# Keep the conference decision out of general project and recruiter answers.
+SUBMISSION_QUERY = re.compile(
+    r"\b(?:icra(?:\s*2022)?|manuscript|manuskript|submitted|submission|accepted|acceptance|"
+    r"rejected|rejection|published|eingereicht|einreichung|angenommen|abgelehnt|"
+    r"veröffentlicht|veroeffentlicht|publiziert)\b"
+)
+LIDAR_PAPER = re.compile(r"\b(?:lidar|cross dataset)\b.*\b(?:paper|publication|publikation)\b")
+
+
 def select_records(question, project, history):
     """Bounded lexical retrieval; current request outranks follow-up hints."""
     q = normalized(question)
@@ -297,6 +309,9 @@ def select_records(question, project, history):
     updates = select_updates(q, project, history)
     keys = ["about", "contact"] + ordered[:7]
     selected = {key: FACTS[key] for key in keys if key in FACTS}
+    lidar = "project-lidar-segmentation"
+    if lidar in selected and not (SUBMISSION_QUERY.search(q) or LIDAR_PAPER.search(q)):
+        selected[lidar] = {k: v for k, v in selected[lidar].items() if k != "submission"}
     if updates:
         # Preserve evidence for the original topic at the nine-record limit.
         if len(selected) == 9:
